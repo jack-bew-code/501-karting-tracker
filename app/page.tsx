@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { formatTrackName } from "@/lib/tracks";
 
 export default async function Home() {
   const { userId } = await auth.protect();
@@ -57,7 +58,7 @@ export default async function Home() {
                   {sessions.map((session) => (
                     <TableRow key={session.race_id} className="hover:bg-zinc-50/80 transition-colors">
                       <TableCell className="font-medium text-zinc-900">{new Date(session.created_at).toLocaleDateString()}</TableCell>
-                      <TableCell className="font-medium text-zinc-900">{session.track}</TableCell>
+                      <TableCell className="font-medium text-zinc-900">{formatTrackName(session.track)}</TableCell>
                       
                       {/* font-mono makes numbers align beautifully */}
                       <TableCell className="font-mono text-zinc-600">{session.best_lap_time}s</TableCell>

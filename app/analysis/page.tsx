@@ -3,22 +3,23 @@ import { neon } from "@neondatabase/serverless";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { formatTrackName } from "@/lib/tracks";
 
 export default async function AnalysisPage() {
   const { userId } = await auth.protect();
 
   const sql = neon(process.env.DATABASE_URL!);
   
-  // Getting card data
+  // Getting card data (ignores capitals and extra spaces so each track shows once)
   const trackStats = await sql`
     SELECT 
-      track, 
+      MIN(TRIM(track)) AS track, 
       MIN(best_lap_time) AS fastest_lap, 
       MAX(created_at) AS last_visited, 
       COUNT(*) AS total_sessions
     FROM races
     WHERE clerk_user_id = ${userId}
-    GROUP BY track
+    GROUP BY LOWER(TRIM(track))
   `;
 
   return (
@@ -39,7 +40,7 @@ export default async function AnalysisPage() {
           {trackStats.map((stat) => (
             <Card key={stat.track} className="border-zinc-200/60 shadow-sm overflow-hidden transition-all hover:shadow-md">
               <CardHeader className="bg-white pb-4 border-b border-zinc-100">
-                <CardTitle className="text-xl text-zinc-800">{stat.track}</CardTitle>
+                <CardTitle className="text-xl text-zinc-800">{formatTrackName(stat.track)}</CardTitle>
               </CardHeader>
               
               <CardContent className="bg-white pt-5 space-y-4">

@@ -2,20 +2,21 @@
 
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { createSession } from "@/app/actions"
-import { formSchema } from "@/lib/schemas"
+import { formSchema, SESSION_TYPES } from "@/lib/schemas"
+import TrackCombobox from "@/components/TrackCombobox"
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 
-export default function AddSessionForm(){
+export default function AddSessionForm({ tracks }: { tracks: string[] }){
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            race_type: "",
             best_lap_time: "",
             track: "",
             indoor: false,
@@ -40,8 +41,19 @@ export default function AddSessionForm(){
                 
             {/* Track Name & Indoor Checkbox Group */}
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Track Name</label>
-                    <Input placeholder="e.g. Buckmore Park" {...form.register("track")} />
+                    <label htmlFor="track" className="text-sm font-medium">Track Name</label>
+                    <Controller
+                        control={form.control}
+                        name="track"
+                        render={({ field, fieldState }) => (
+                            <TrackCombobox
+                                {...field}
+                                id="track"
+                                tracks={tracks}
+                                aria-invalid={fieldState.invalid}
+                            />
+                        )}
+                    />
                     {form.formState.errors.track && (
                         <p className="text-sm text-red-500">{form.formState.errors.track.message}</p>
                     )}
@@ -71,8 +83,23 @@ export default function AddSessionForm(){
 
                 {/* Session Type */}
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Session Type</label>
-                    <Input placeholder="e.g. Practice, Qualifying, Race" {...form.register("race_type")} />
+                    <label htmlFor="race_type" className="text-sm font-medium">Session Type</label>
+                    <Controller
+                        control={form.control}
+                        name="race_type"
+                        render={({ field, fieldState }) => (
+                            <Select value={field.value ?? null} onValueChange={field.onChange} inputRef={field.ref}>
+                                <SelectTrigger id="race_type" className="w-full" onBlur={field.onBlur} aria-invalid={fieldState.invalid}>
+                                    <SelectValue placeholder="Choose a session type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {SESSION_TYPES.map((type) => (
+                                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
                     {form.formState.errors.race_type && (
                         <p className="text-sm text-red-500">{form.formState.errors.race_type.message}</p>
                     )}
