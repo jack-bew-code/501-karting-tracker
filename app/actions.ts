@@ -1,15 +1,14 @@
 "use server"
 
 import { auth } from "@clerk/nextjs/server";
-import { neon } from "@neondatabase/serverless";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type SessionData, formSchema} from "@/lib/schemas";
-
-const sql = neon(process.env.DATABASE_URL!);
+import { getSql } from "@/lib/db";
 
 export async function createSession(data: SessionData){
     const { userId } = await auth.protect();
+    const sql = getSql();
 
     const validData = formSchema.parse(data)
     await sql `

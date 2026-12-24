@@ -1,26 +1,42 @@
 import { auth } from "@clerk/nextjs/server";
-import { neon } from "@neondatabase/serverless";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { getSql } from "@/lib/db";
 import { formatTrackName } from "@/lib/tracks";
+import { formatDate } from "@/lib/utils";
+
+type TrackStat = {
+  track: string;
+  fastest_lap: string;
+  last_visited: Date;
+  total_sessions: string;
+};
 
 export default async function AnalysisPage() {
   const { userId } = await auth.protect();
 
-  const sql = neon(process.env.DATABASE_URL!);
-  
-  // Getting card data (ignores capitals and extra spaces so each track shows once)
-  const trackStats = await sql`
-    SELECT 
-      MIN(TRIM(track)) AS track, 
-      MIN(best_lap_time) AS fastest_lap, 
-      MAX(created_at) AS last_visited, 
-      COUNT(*) AS total_sessions
-    FROM races
-    WHERE clerk_user_id = ${userId}
-    GROUP BY LOWER(TRIM(track))
-  `;
+  let trackStats: TrackStat[] = [];
+  let hasDataError = false;
+
+  try {
+    const sql = getSql();
+
+    // Getting card data (ignores capitals and extra spaces so each track shows once)
+    trackStats = (await sql`
+      SELECT 
+        MIN(TRIM(track)) AS track, 
+        MIN(best_lap_time) AS fastest_lap, 
+        MAX(created_at) AS last_visited, 
+        COUNT(*) AS total_sessions
+      FROM races
+      WHERE clerk_user_id = ${userId}
+      GROUP BY LOWER(TRIM(track))
+    `) as TrackStat[];
+  } catch (error) {
+    console.error("Could not load track analysis", error);
+    hasDataError = true;
+  }
 
   return (
     <main className="min-h-screen bg-zinc-50/80 p-4 md:p-8">
@@ -36,6 +52,13 @@ export default async function AnalysisPage() {
         </div>
 
         {/* The track grid cells */}
+        {hasDataError ? (
+          <Card className="border-zinc-200/60 shadow-sm overflow-hidden">
+            <CardContent className="bg-white p-8 text-center text-zinc-500">
+              We could not load track analysis right now. Please try again shortly.
+            </CardContent>
+          </Card>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {trackStats.map((stat) => (
             <Card key={stat.track} className="border-zinc-200/60 shadow-sm overflow-hidden transition-all hover:shadow-md">
@@ -64,13 +87,14 @@ export default async function AnalysisPage() {
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium text-zinc-500">Last Session</span>
                   <span className="text-sm text-zinc-600">
-                    {new Date(stat.last_visited).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {formatDate(stat.last_visited)}
                   </span>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
+        )}
 
       </div>
     </main>

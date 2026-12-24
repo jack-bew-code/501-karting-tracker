@@ -35,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-full flex flex-col">
         <ClerkProvider>
           <header className="flex items-center justify-end gap-3 border-b border-zinc-200 bg-white px-4 py-3">
+            <span className="text-xs font-mono text-gray-500">v{pkg.version}</span>
             <Suspense fallback={<div className="h-9" />}>
               <Show when="signed-out">
                 <SignInButton mode="modal">
@@ -50,9 +51,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </Suspense>
           </header>
           {children}
-          <div className="text-xs font-mono text-gray-500 fixed top-2 right-3">
-            v{pkg.version}
-          </div>
         </ClerkProvider>
       </body>
     </html>

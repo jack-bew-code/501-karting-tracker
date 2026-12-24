@@ -1,22 +1,39 @@
 import { auth } from "@clerk/nextjs/server";
-import { neon } from "@neondatabase/serverless"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { getSql } from "@/lib/db";
 import { formatTrackName } from "@/lib/tracks";
+import { formatDate } from "@/lib/utils";
+
+type Session = {
+  race_id: string;
+  created_at: Date;
+  track: string;
+  best_lap_time: string;
+  race_type: string;
+};
 
 export default async function Home() {
   const { userId } = await auth.protect();
 
-  const sql = neon(process.env.DATABASE_URL!);
+  let sessions: Session[] = [];
+  let hasDataError = false;
 
-  const sessions = await sql`
-    SELECT *
-    FROM races
-    WHERE clerk_user_id = ${userId}
-    ORDER BY created_at DESC
-  `
+  try {
+    const sql = getSql();
+    sessions = (await sql`
+      SELECT *
+      FROM races
+      WHERE clerk_user_id = ${userId}
+      ORDER BY created_at DESC
+    `) as Session[];
+  } catch (error) {
+    console.error("Could not load sessions", error);
+    hasDataError = true;
+  }
+
   return (
     <main className="min-h-screen bg-zinc-50/80 p-4 md:p-8">
       <div className="mx-auto max-w-5xl space-y-8">
@@ -39,7 +56,11 @@ export default async function Home() {
           </CardHeader>
 
           <CardContent className="bg-white p-0">
-          {sessions.length === 0 ? (
+          {hasDataError ? (
+              <div className="p-8 text-center text-zinc-500">
+                We could not load your sessions right now. Please try again shortly.
+              </div>
+            ) : sessions.length === 0 ? (
               <div className="p-8 text-center text-zinc-500">
                 No sessions yet. Time to hit the track!
               </div>
@@ -57,7 +78,7 @@ export default async function Home() {
                 <TableBody>
                   {sessions.map((session) => (
                     <TableRow key={session.race_id} className="hover:bg-zinc-50/80 transition-colors">
-                      <TableCell className="font-medium text-zinc-900">{new Date(session.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell className="font-medium text-zinc-900">{formatDate(session.created_at)}</TableCell>
                       <TableCell className="font-medium text-zinc-900">{formatTrackName(session.track)}</TableCell>
                       
                       {/* font-mono makes numbers align beautifully */}

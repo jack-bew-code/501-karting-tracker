@@ -10,6 +10,7 @@ import { formSchema, SESSION_TYPES } from "@/lib/schemas"
 import TrackCombobox from "@/components/TrackCombobox"
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 
@@ -28,8 +29,14 @@ export default function AddSessionForm({ tracks }: { tracks: string[] }){
     })
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
-        await createSession(values)
-        console.log("Session Saved")
+        try {
+            await createSession(values)
+            console.log("Session Saved")
+        } catch (error) {
+            // A successful save redirects to the dashboard by throwing, so let that through
+            unstable_rethrow(error)
+            form.setError("root", { message: "We could not save your session. Your details are still here, so please try again shortly." })
+        }
     }
 
     return (
@@ -146,6 +153,10 @@ export default function AddSessionForm({ tracks }: { tracks: string[] }){
                 </div>
 
             </div>
+
+            {form.formState.errors.root && (
+                <p role="alert" className="text-sm text-red-500">{form.formState.errors.root.message}</p>
+            )}
 
             {/* Full-width submit button */}
             <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
